@@ -34,6 +34,7 @@ OBS_DIR = Path(os.environ["APPDATA"]) / "obs-studio" if WINDOWS else HOME / ".co
 APP_EXE = "TikTok-Studio-Rust-by-jiwandev.exe"
 APP_DIR = (Path(os.environ.get("LOCALAPPDATA", HOME)) / "TikTok Studio Rust" if WINDOWS
            else HOME / ".local/share/tiktok-studio-rust/app")
+STUDIO_PAGE = "https://www.tiktok.com/studio/download"
 RELEASE = "https://api.github.com/repos/wans-studio/tiktok-studio-rust---by-jiwandev/releases/latest"
 
 
@@ -61,6 +62,18 @@ def install_app(dest, get=fetch):
         shutil.copytree(exe.parent, dest, dirs_exist_ok=True)
 
 
+def copy_engine(app):
+    """Windows: take the engine from the official TikTok LIVE Studio; no window of jiwandev's app."""
+    script = app / "bridge" / "stage_runtime.ps1"
+    result = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                             str(script), "-ProjectRoot", str(app)])
+    if result.returncode == 0 and (app / ".runtime" / "TikTok LIVE Studio.exe").is_file():
+        return print("Engine TikTok siap.")
+    print("\n! Engine belum bisa disalin. Pasang TikTok LIVE Studio resmi dari halaman yang terbuka,")
+    print("  lalu jalankan 'Pasang TikTok LIVE OBS' lagi dari Start Menu.")
+    os.startfile(STUDIO_PAGE)
+
+
 def setup_app():
     """Get TikTok Studio Rust and let it download TikTok's engine from TikTok."""
     import tiktok_core
@@ -74,6 +87,8 @@ def setup_app():
             return print("Dilewati. Pilih foldernya nanti di OBS: Tools > Scripts.")
         install_app(APP_DIR)
         found = APP_DIR
+    if WINDOWS:
+        return copy_engine(found)
     print("\nDi jendela yang terbuka: klik Download engine, tunggu selesai, lalu TUTUP aplikasinya.")
     env, command = dict(os.environ), [str(found / APP_EXE)]
     if not WINDOWS:

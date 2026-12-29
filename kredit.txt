@@ -1,0 +1,14 @@
+﻿TikTok LIVE untuk OBS
+
+Terima kasih besar untuk jiwandev, pembuat TikTok Studio Rust.
+Semua ini bisa ada karena karyanya:
+https://github.com/wans-studio/tiktok-studio-rust---by-jiwandev
+
+Setup ini akan:
+- memasang skrip dan panel "TikTok LIVE" ke OBS,
+- memasang Python 3.12 lewat winget kalau belum ada,
+- menawarkan mengunduh file penghubung dari rilis resmi jiwandev,
+- menyalin engine dari TikTok LIVE Studio resmi yang terpasang di PC ini.
+
+Sebelum lanjut: OBS harus sudah pernah dibuka sekali, lalu DITUTUP.
+Alat ini tidak resmi dari TikTok.

@@ -31,7 +31,11 @@ Kalau TikTok Studio Rust belum ada, installer menawarkan mengunduhnya lalu membu
 
 Butuh `wine`, `obs-studio` dan `obs-studio-browser`. Installer memberi tahu kalau ada yang kurang.
 
-### Windows
+### Windows (setup.exe, uji coba)
+
+[Unduh tiktok-live-obs-setup.exe](https://github.com/prevenx/tiktok-live-obs/releases/tag/v1.2), dobel klik, lalu ikuti wizard. Engine disalin dari **TikTok LIVE Studio resmi** yang terpasang; kalau belum ada, halaman unduhnya dibuka otomatis dan jalankan lagi **Pasang TikTok LIVE OBS** dari Start Menu. Belum diuji di Windows asli, dan exe-nya tanpa tanda tangan digital (SmartScreen: **More info > Run anyway**).
+
+### Windows (zip)
 
 1. Unduh `tiktok-live-obs-windows.zip`, klik kanan > **Extract All**.
 2. Dobel klik **install.bat**. Kalau Python 3.12 belum ada, ia memasangnya lewat winget. Kalau Windows menampilkan peringatan SmartScreen: **More info > Run anyway**.
