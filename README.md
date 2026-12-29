@@ -1,5 +1,8 @@
 # TikTok LIVE untuk OBS (Windows dan Linux)
 
+> ## Shoutout besar untuk jiwandev
+> Semua ini bisa ada karena **[TikTok Studio Rust by jiwandev](https://github.com/wans-studio/tiktok-studio-rust---by-jiwandev)**. Engine dan login yang dipakai skrip ini adalah hasil karyanya. Terima kasih banyak, jiwandev!
+
 Panel di dalam OBS untuk live ke TikTok: akun dan login QR, judul, pilihan game, 18+, tombol mulai dan akhiri, status LIVE, chat, gift, penonton, like dan diamond.
 
 Skrip ini **meminjam engine dan sesi login TikTok Studio Rust (by jiwandev)**. Aplikasi itu tidak ikut di dalam repo ini dan wajib terpasang.
@@ -12,7 +15,31 @@ Skrip ini **meminjam engine dan sesi login TikTok Studio Rust (by jiwandev)**. A
   - Windows: **Python 3.12 (64-bit)**. Python 3.13 ke atas tidak bisa dimuat OBS.
   - Linux: Python bawaan sistem.
 
-## Pasang di Windows
+## Pasang otomatis
+
+Unduh zip sesuai sistemmu dari [Releases](https://github.com/prevenx/tiktok-live-obs/releases/latest). OBS harus sudah pernah dibuka sekali, lalu **ditutup**.
+
+### Linux
+
+Satu perintah (unduh, ekstrak, pasang):
+
+```bash
+curl -fL https://github.com/prevenx/tiktok-live-obs/releases/latest/download/tiktok-live-obs-linux.zip -o /tmp/tiktok-live-obs.zip && python3 -m zipfile -e /tmp/tiktok-live-obs.zip ~/tiktok-live-obs-installer && sh ~/tiktok-live-obs-installer/install.sh
+```
+
+Butuh `wine`, `obs-studio` dan `obs-studio-browser`. Installer memberi tahu kalau ada yang kurang.
+
+### Windows
+
+1. Unduh `tiktok-live-obs-windows.zip`, klik kanan > **Extract All**.
+2. Dobel klik **install.bat**. Kalau Python 3.12 belum ada, ia memasangnya lewat winget. Kalau Windows menampilkan peringatan SmartScreen: **More info > Run anyway**.
+3. Buka OBS. Panel **TikTok LIVE** sudah ada.
+
+Kalau TikTok Studio Rust tidak ketemu otomatis: **Tools > Scripts**, pilih foldernya.
+
+## Pasang manual (kalau installer gagal)
+
+### Windows
 
 1. Klik **Code > Download ZIP**, lalu ekstrak ke folder yang tidak akan dipindah, misalnya `C:\tiktok-live-obs`.
 2. Pasang Python 3.12 64-bit dari python.org.
@@ -21,7 +48,7 @@ Skrip ini **meminjam engine dan sesi login TikTok Studio Rust (by jiwandev)**. A
 5. **Folder TikTok Studio Rust**: pilih folder yang berisi `TikTok-Studio-Rust-by-jiwandev.exe`. Boleh dikosongkan, skrip akan mencarinya di tempat yang umum.
 6. Salin **URL dock**, lalu buka **Docks > Custom Browser Docks**. Nama: `TikTok LIVE`, URL: tempel. Klik **Apply**.
 
-## Pasang di Linux
+### Linux
 
 1. Butuh `wine` dan OBS dengan browser (Arch/CachyOS: paket `obs-studio-browser`).
 2. TikTok Studio Rust berjalan lewat Wine. Lokasi otomatis: `~/.local/share/tiktok-studio-rust/app`, dengan prefix Wine di folder `prefix` di sebelahnya. Lokasi lain bisa dipilih di pengaturan skrip.
@@ -58,3 +85,4 @@ Skrip ini **meminjam engine dan sesi login TikTok Studio Rust (by jiwandev)**. A
 - Jangan bagikan folder `.userdata` milik TikTok Studio Rust (berisi sesi login) atau URL dock.
 - Memperbarui TikTok Studio Rust bisa membuat skrip ini berhenti bekerja.
 - **Status uji**: Linux sudah dicoba dengan LIVE sungguhan. **Windows belum dicoba di komputer Windows sungguhan.**
+- Kredit: [jiwandev](https://github.com/wans-studio/tiktok-studio-rust---by-jiwandev), pembuat TikTok Studio Rust.
