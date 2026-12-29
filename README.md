@@ -5,7 +5,7 @@
 
 Panel di dalam OBS untuk live ke TikTok: akun dan login QR, judul, pilihan game, 18+, tombol mulai dan akhiri, status LIVE, chat, gift, penonton, like dan diamond.
 
-Skrip ini **meminjam engine dan sesi login TikTok Studio Rust (by jiwandev)**. Aplikasi itu tidak ikut di dalam repo ini dan wajib terpasang.
+Skrip ini **meminjam engine dan sesi login TikTok Studio Rust (by jiwandev)**. Aplikasi itu tidak disalin ke repo ini; installer mengunduhnya otomatis dari GitHub jiwandev kalau belum ada.
 
 ## Yang dibutuhkan
 
@@ -27,13 +27,16 @@ Satu perintah (unduh, ekstrak, pasang):
 curl -fL https://github.com/prevenx/tiktok-live-obs/releases/latest/download/tiktok-live-obs-linux.zip -o /tmp/tiktok-live-obs.zip && python3 -m zipfile -e /tmp/tiktok-live-obs.zip ~/tiktok-live-obs-installer && sh ~/tiktok-live-obs-installer/install.sh
 ```
 
+Kalau TikTok Studio Rust belum ada, installer menawarkan mengunduhnya lalu membukanya; klik **Download engine** (engine diambil dari server TikTok) lalu tutup.
+
 Butuh `wine`, `obs-studio` dan `obs-studio-browser`. Installer memberi tahu kalau ada yang kurang.
 
 ### Windows
 
 1. Unduh `tiktok-live-obs-windows.zip`, klik kanan > **Extract All**.
 2. Dobel klik **install.bat**. Kalau Python 3.12 belum ada, ia memasangnya lewat winget. Kalau Windows menampilkan peringatan SmartScreen: **More info > Run anyway**.
-3. Buka OBS. Panel **TikTok LIVE** sudah ada.
+3. Kalau TikTok Studio Rust belum ada, installer menawarkan mengunduhnya lalu membukanya: klik **Download engine**, tunggu, lalu tutup.
+4. Buka OBS. Panel **TikTok LIVE** sudah ada.
 
 Kalau TikTok Studio Rust tidak ketemu otomatis: **Tools > Scripts**, pilih foldernya.
 

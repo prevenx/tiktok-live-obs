@@ -8,13 +8,17 @@ https://github.com/wans-studio/tiktok-studio-rust---by-jiwandev
     python pasang.py --tes   # uji di folder sementara, OBS asli tidak disentuh
 """
 import glob
+import hashlib
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.request
 import uuid
+import zipfile
 from pathlib import Path
 
 import panel
@@ -26,6 +30,60 @@ HOME = Path.home()
 DEST = (Path(os.environ.get("LOCALAPPDATA", HOME)) / "tiktok-live-obs" if WINDOWS
         else HOME / ".local/share/tiktok-obs")
 OBS_DIR = Path(os.environ["APPDATA"]) / "obs-studio" if WINDOWS else HOME / ".config/obs-studio"
+
+APP_EXE = "TikTok-Studio-Rust-by-jiwandev.exe"
+APP_DIR = (Path(os.environ.get("LOCALAPPDATA", HOME)) / "TikTok Studio Rust" if WINDOWS
+           else HOME / ".local/share/tiktok-studio-rust/app")
+RELEASE = "https://api.github.com/repos/wans-studio/tiktok-studio-rust---by-jiwandev/releases/latest"
+
+
+def fetch(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "tiktok-live-obs"})
+    with urllib.request.urlopen(request, timeout=300) as response:
+        return response.read()
+
+
+def install_app(dest, get=fetch):
+    """Jiwandev's own portable release, refused unless it matches the published checksum."""
+    assets = {a["name"]: a["browser_download_url"] for a in json.loads(get(RELEASE))["assets"]}
+    name = next(n for n in assets if n.endswith("-Portable.zip"))
+    sums = get(assets["SHA256SUMS.txt"]).decode("utf-8-sig").splitlines()
+    want = next((line.split()[0].lower() for line in sums if line.strip().endswith(name)), "")
+    data = get(assets[name])
+    if hashlib.sha256(data).hexdigest() != want:
+        raise RuntimeError(f"Checksum {name} tidak cocok, unduhan dibuang.")
+    with tempfile.TemporaryDirectory() as tmp:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            for info in z.infolist():  # the release zip uses Windows separators
+                info.filename = info.filename.replace("\\", "/")
+                z.extract(info, tmp)
+        exe = next(Path(tmp).rglob(APP_EXE))
+        shutil.copytree(exe.parent, dest, dirs_exist_ok=True)
+
+
+def setup_app():
+    """Get TikTok Studio Rust and let it download TikTok's engine from TikTok."""
+    import tiktok_core
+    try:
+        return tiktok_core.app_dir()
+    except RuntimeError:
+        pass
+    found = next((Path(d) for d in tiktok_core._usual_dirs() if Path(d, APP_EXE).is_file()), None)
+    if found is None:
+        if input("\nUnduh TikTok Studio Rust by jiwandev (sekitar 22 MB) dari GitHub-nya? [Y/n] ").lower() == "n":
+            return print("Dilewati. Pilih foldernya nanti di OBS: Tools > Scripts.")
+        install_app(APP_DIR)
+        found = APP_DIR
+    print("\nDi jendela yang terbuka: klik Download engine, tunggu selesai, lalu TUTUP aplikasinya.")
+    env, command = dict(os.environ), [str(found / APP_EXE)]
+    if not WINDOWS:
+        env["WINEPREFIX"] = str(found.parent / "prefix")
+        command.insert(0, "wine")
+    subprocess.run(command, cwd=found, env=env)
+    try:
+        tiktok_core.app_dir()
+    except RuntimeError as error:
+        print(f"! {error} Jalankan installer ini lagi untuk mengulang.")
 
 
 def backup(path):
@@ -152,6 +210,23 @@ def self_test():
             == ["Lain", "TikTok LIVE"]
         assert ini_get(text, "Python", "Path64bit")
         assert all((dest / name).is_file() for name in FILES)
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as z:
+            z.writestr("App-v1/" + APP_EXE, "exe")
+            z.writestr("App-v1\\bridge\\app\\bridge.js", "js")
+        data, zip_name = packed.getvalue(), "x-v1-Portable.zip"
+        release = {"assets": [{"name": n, "browser_download_url": n} for n in (zip_name, "SHA256SUMS.txt")]}
+        files = {RELEASE: json.dumps(release).encode(), zip_name: data,
+                 "SHA256SUMS.txt": f"{hashlib.sha256(data).hexdigest()} *{zip_name}\n".encode()}
+        install_app(Path(tmp, "app"), files.__getitem__)
+        assert Path(tmp, "app", APP_EXE).read_text() == "exe"
+        assert Path(tmp, "app/bridge/app/bridge.js").read_text() == "js"
+        files["SHA256SUMS.txt"] = f"{'0' * 64} *{zip_name}\n".encode()
+        try:
+            install_app(Path(tmp, "app2"), files.__getitem__)
+            raise AssertionError("checksum salah diterima")
+        except RuntimeError:
+            assert not Path(tmp, "app2").exists()
     print("tes pasang: LULUS")
 
 
@@ -172,10 +247,9 @@ def main():
         wayland_launcher()
     print(f"\nTerpasang di {DEST} ({count} scene collection). Buka OBS, panel 'TikTok LIVE' sudah ada.")
     try:
-        import tiktok_core
-        tiktok_core.app_dir()
-    except RuntimeError as error:
-        print(f"! {error}")
+        setup_app()
+    except (OSError, RuntimeError, StopIteration) as error:
+        print(f"! TikTok Studio Rust belum terpasang: {error}")
     print("\nTerima kasih besar untuk jiwandev, pembuat TikTok Studio Rust:")
     print("https://github.com/wans-studio/tiktok-studio-rust---by-jiwandev")
 
