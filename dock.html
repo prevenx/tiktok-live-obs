@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>TikTok LIVE</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; gap: 8px; padding: 8px; background: #1e1f26; color: #e9e9ee; overflow-y: auto;
+         font: 13px/1.4 system-ui, sans-serif; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .grow { flex: 1; min-width: 0; }
+  .muted { color: #9a9cab; font-size: 12px; }
+  #avatar { width: 34px; height: 34px; border-radius: 50%; background: #33354a; }
+  #login, #qrbox { display: flex; flex-direction: column; gap: 6px; }
+  #qrbox { align-items: center; text-align: center; }
+  #qr { width: 230px; max-width: 100%; background: #fff; border-radius: 8px; }
+  #badge { padding: 10px; border-radius: 8px; text-align: center; font-weight: 800; font-size: 20px; background: #33354a; }
+  #badge.busy { background: #8a6d00; }
+  #badge.live { background: #d5173f; }
+  #badge.bad { background: #7a2b00; }
+  input, button { font: inherit; color: inherit; border: 0; border-radius: 6px; padding: 8px 10px; }
+  input { background: #2b2d3a; width: 100%; }
+  input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #d5173f; }
+  #gamebox { display: flex; flex-direction: column; gap: 4px; }
+  #results { max-height: 190px; overflow-y: auto; background: #16171d; border-radius: 6px; flex-shrink: 0; }
+  #results button { display: block; width: 100%; text-align: left; background: none; border-radius: 0; }
+  #results button:hover { background: #3a3d52; }
+  button { background: #3a3d52; cursor: pointer; }
+  button.go { background: #d5173f; font-weight: 700; width: 100%; }
+  button:disabled { opacity: .45; cursor: default; }
+  #stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+  #stats div { background: #262834; border-radius: 6px; padding: 6px; }
+  #stats b { display: block; font-size: 17px; }
+  #warning { background: #7a2b00; border-radius: 6px; padding: 8px; white-space: pre-wrap; }
+  #feed { flex: 1; min-height: 80px; overflow-y: auto; background: #16171d; border-radius: 6px; padding: 6px; }
+  .item { padding: 3px 2px; overflow-wrap: anywhere; }
+  .item b { color: #7fd6ff; }
+  .gift { background: #3b2a55; border-radius: 6px; padding: 5px 8px; margin: 3px 0; }
+  .join, .share, .follow { color: #9a9cab; font-size: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="row">
+    <img id="avatar" alt="">
+    <div class="grow"><div id="name">Memeriksa akun...</div><div class="muted" id="accountNote"></div></div>
+    <button id="switch" hidden>Ganti akun</button>
+    <button id="check" title="Periksa akun lagi">Cek</button>
+  </div>
+  <div id="login" hidden>
+    <button class="go" id="qrlogin">Login dengan QR</button>
+    <button id="winlogin">Login lewat jendela TikTok</button>
+  </div>
+  <div id="qrbox" hidden>
+    <img id="qr" alt="Kode QR untuk login">
+    <div id="qrnote"></div>
+    <button id="cancel">Batal</button>
+  </div>
+  <div id="badge">OFFLINE</div>
+  <div class="muted" id="message"></div>
+  <div class="muted" id="health" hidden></div>
+  <div id="warning" hidden></div>
+  <input id="title" maxlength="120" placeholder="Judul LIVE">
+  <label class="row"><input type="checkbox" id="isGame"> Live game</label>
+  <div id="gamebox">
+    <input id="gameSearch" placeholder="Cari game, mis. Mobile Legends" autocomplete="off">
+    <div id="results" hidden></div>
+    <div class="muted" id="gameNote"></div>
+  </div>
+  <label class="row"><input type="checkbox" id="adult"> Hanya untuk penonton 18+</label>
+  <button class="go" id="go" disabled>Mulai LIVE</button>
+  <div id="stats">
+    <div><b id="viewers">0</b><span class="muted">penonton</span></div>
+    <div><b id="likes">0</b><span class="muted">like</span></div>
+    <div><b id="diamonds">0</b><span class="muted">diamond</span></div>
+  </div>
+  <div id="feed"><div class="muted">Chat dan gift muncul di sini saat LIVE.</div></div>
+<script>
+'use strict';
+const token = location.hash.slice(1);
+const $ = (id) => document.getElementById(id);
+let since = 0, session = -1, state = null, armed = 0, leaving = 0;
+
+const api = (path, options = {}) =>
+  fetch(path, { ...options, headers: { 'X-Token': token, 'Content-Type': 'application/json' } });
+// The settings for the next LIVE, remembered between OBS sessions.
+const form = { title: '', isGame: true, gameId: '', gameName: '', adult: false };
+try { Object.assign(form, JSON.parse(localStorage.getItem('live') || '{}')); } catch {}
+const remember = () => { try { localStorage.setItem('live', JSON.stringify(form)); } catch {} };
+const send = (action) => api('/action', { method: 'POST', body: JSON.stringify({ action, ...form }) });
+let games = [], gamesVersion = 0;
+
+$('title').value = form.title;
+$('isGame').checked = form.isGame;
+$('adult').checked = form.adult;
+$('gameSearch').value = form.gameName;
+$('title').oninput = () => { form.title = $('title').value; remember(); };
+$('adult').onchange = () => { form.adult = $('adult').checked; remember(); };
+$('isGame').onchange = () => { form.isGame = $('isGame').checked; remember(); showGame(); };
+
+function showGame() {
+  $('gamebox').hidden = !form.isGame;
+  $('gameNote').textContent = form.gameId ? `Dipilih: ${form.gameName}`
+    : 'Belum dipilih: TikTok memakai game terakhirmu, atau "game lain".';
+}
+
+function choose(game) {
+  form.gameId = game.id;
+  form.gameName = game.name;
+  $('gameSearch').value = game.name;
+  $('results').hidden = true;
+  remember();
+  showGame();
+}
+
+function search() {
+  const query = $('gameSearch').value.trim().toLowerCase();
+  const found = games.filter((g) => g.name.toLowerCase().includes(query)).slice(0, 30);
+  $('results').replaceChildren(...found.map((game) => {
+    const button = document.createElement('button');
+    button.textContent = game.name;
+    button.onclick = () => choose(game);
+    return button;
+  }));
+  if (!found.length) $('results').textContent = games.length ? 'Game tidak ditemukan' : 'Daftar game belum ada, klik Cek';
+  $('results').hidden = false;
+}
+
+$('gameSearch').onfocus = () => { $('gameSearch').select(); search(); };
+$('gameSearch').oninput = () => { form.gameId = ''; form.gameName = ''; remember(); showGame(); search(); };
+document.addEventListener('mousedown', (e) => { if (!$('gamebox').contains(e.target)) $('results').hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('results').hidden = true; });
+showGame();
+$('check').onclick = () => send('check');
+$('qrlogin').onclick = () => send('login');
+$('winlogin').onclick = () => send('window');
+$('cancel').onclick = () => send('cancel');
+// Switching logs the current account out, so it asks twice.
+$('switch').onclick = () => {
+  if (Date.now() > leaving) { leaving = Date.now() + 5000; return draw(); }
+  leaving = 0;
+  send('switch');
+};
+// Two clicks, so a LIVE is never started or ended by accident.
+$('go').onclick = () => {
+  if (Date.now() > armed) { armed = Date.now() + 4000; return draw(); }
+  armed = 0;
+  send(state.phase === 'idle' ? 'start' : 'stop');
+};
+
+function clock(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
+function line(item) {
+  const row = document.createElement('div');
+  row.className = 'item ' + item.kind;
+  row.dataset.id = item.id;
+  const who = document.createElement('b');
+  who.textContent = item.name;
+  const what = item.kind === 'gift' ? ` mengirim ${item.gift} ×${item.count}  (${item.diamonds} 💎)`
+    : item.kind === 'chat' ? `: ${item.text}`
+    : { follow: ' mulai mengikuti', share: ' membagikan LIVE', join: ' bergabung', subscribe: ' berlangganan' }[item.kind];
+  row.append(who, document.createTextNode(what));
+  return row;
+}
+
+function draw() {
+  if (!state) return;
+  const { phase, account } = state;
+  const ok = account.state === 'ok', idle = phase === 'idle', asking = ok && Date.now() < leaving;
+  $('name').textContent = ok ? account.nickname
+    : { checking: 'Memeriksa akun...', login: 'Login akun TikTok' }[account.state] || 'Belum login';
+  $('accountNote').textContent = asking ? 'Akun ini akan keluar, juga di TikTok Studio'
+    : ok ? 'akun TikTok yang dipakai' : account.message || '';
+  if (account.avatar) $('avatar').src = account.avatar; else $('avatar').removeAttribute('src');
+  $('switch').hidden = !(ok && idle);
+  $('switch').textContent = asking ? 'Yakin? Klik lagi' : 'Ganti akun';
+  $('check').hidden = account.state === 'login';
+  $('login').hidden = !(account.state === 'none' && idle);
+  $('qrbox').hidden = account.state !== 'login';
+  $('qr').hidden = !account.qr;
+  if (account.qr && $('qr').getAttribute('src') !== account.qr) $('qr').src = account.qr;
+  if (!account.qr) $('qr').removeAttribute('src');
+  $('qrnote').textContent = account.note || '';
+
+  const live = phase === 'live';
+  const trouble = live && (state.roomOk === false || state.kbps === 0);
+  $('badge').className = live ? (trouble ? 'bad' : 'live') : phase === 'idle' ? '' : 'busy';
+  $('badge').textContent = live ? `● LIVE  ${clock(state.now - state.liveSince)}`
+    : { idle: 'OFFLINE', creating: 'Membuat room...', connecting: 'Menghubungkan...', ending: 'Mengakhiri...' }[phase];
+  $('message').textContent = state.message;
+  $('health').hidden = !live;
+  $('health').textContent = `Video terkirim: ${state.kbps} kbps` +
+    (state.dropped ? `, ${state.dropped} frame hilang` : '') +
+    ` · Room TikTok: ${state.roomOk === null ? 'menunggu' : state.roomOk ? 'aktif' : 'TIDAK merespons'}` +
+    ` · Chat: ${state.chat === 'connected' ? 'tersambung' : 'menyambung'}`;
+  $('warning').hidden = !state.warning;
+  $('warning').textContent = state.warning ? `Peringatan TikTok: ${state.warning}` : '';
+
+  for (const id of ['title', 'isGame', 'gameSearch', 'adult']) $(id).disabled = !idle;  // fixed once the room exists
+  if (!idle) $('results').hidden = true;
+  const go = $('go');
+  const stoppable = phase === 'live' || phase === 'connecting';
+  go.disabled = !(stoppable || (phase === 'idle' && account.state === 'ok'));
+  const label = stoppable ? 'Akhiri LIVE' : 'Mulai LIVE';
+  go.textContent = Date.now() < armed ? `Klik sekali lagi: ${label}` : label;
+  for (const id of ['viewers', 'likes', 'diamonds']) $(id).textContent = state[id].toLocaleString('id-ID');
+}
+
+async function poll() {
+  try {
+    const response = await api(`/state?since=${since}`);
+    if (!response.ok) throw new Error();
+    state = await response.json();
+    const feed = $('feed');
+    if (state.session !== session) {
+      // a new LIVE (or a reload) starts with an empty list and the full backlog
+      const reload = session !== -1;
+      session = state.session;
+      if (reload) feed.replaceChildren();
+      if (since) { since = 0; return setTimeout(poll, 50); }
+      if (state.items.length) feed.replaceChildren();
+    }
+    const stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
+    if (state.items.length && feed.firstElementChild && feed.firstElementChild.classList.contains('muted')) feed.replaceChildren();
+    for (const item of state.items) {
+      feed.querySelector(`[data-id="${item.id}"]`)?.remove();
+      feed.append(line(item));
+    }
+    while (feed.childElementCount > 300) feed.firstElementChild.remove();
+    if (stick) feed.scrollTop = feed.scrollHeight;
+    since = state.seq;
+    if (state.gamesVersion && state.gamesVersion !== gamesVersion) {
+      games = await (await api('/games')).json();
+      gamesVersion = state.gamesVersion;
+    }
+    draw();
+  } catch {
+    $('badge').className = 'bad';
+    $('badge').textContent = 'Skrip OBS tidak merespons';
+    $('go').disabled = true;
+  }
+  setTimeout(poll, 1000);
+}
+poll();
+</script>
+</body>
+</html>

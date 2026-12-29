@@ -1,0 +1,60 @@
+# TikTok LIVE untuk OBS (Windows dan Linux)
+
+Panel di dalam OBS untuk live ke TikTok: akun dan login QR, judul, pilihan game, 18+, tombol mulai dan akhiri, status LIVE, chat, gift, penonton, like dan diamond.
+
+Skrip ini **meminjam engine dan sesi login TikTok Studio Rust (by jiwandev)**. Aplikasi itu tidak ikut di dalam repo ini dan wajib terpasang.
+
+## Yang dibutuhkan
+
+- **TikTok Studio Rust** sudah terpasang dan engine-nya sudah diunduh (buka minimal sekali, klik Download engine). Saat live dari OBS, aplikasinya harus **tertutup**.
+- **OBS Studio** dengan dukungan Browser dock (dibuat dan dicoba di OBS 33).
+- **Python**
+  - Windows: **Python 3.12 (64-bit)**. Python 3.13 ke atas tidak bisa dimuat OBS.
+  - Linux: Python bawaan sistem.
+
+## Pasang di Windows
+
+1. Klik **Code > Download ZIP**, lalu ekstrak ke folder yang tidak akan dipindah, misalnya `C:\tiktok-live-obs`.
+2. Pasang Python 3.12 64-bit dari python.org.
+3. Di OBS: **Tools > Scripts > Python Settings**, pilih folder Python 3.12 (biasanya `C:\Users\NAMA\AppData\Local\Programs\Python\Python312`).
+4. Tab **Scripts**, klik **+**, pilih `tiktok_obs.py`.
+5. **Folder TikTok Studio Rust**: pilih folder yang berisi `TikTok-Studio-Rust-by-jiwandev.exe`. Boleh dikosongkan, skrip akan mencarinya di tempat yang umum.
+6. Salin **URL dock**, lalu buka **Docks > Custom Browser Docks**. Nama: `TikTok LIVE`, URL: tempel. Klik **Apply**.
+
+## Pasang di Linux
+
+1. Butuh `wine` dan OBS dengan browser (Arch/CachyOS: paket `obs-studio-browser`).
+2. TikTok Studio Rust berjalan lewat Wine. Lokasi otomatis: `~/.local/share/tiktok-studio-rust/app`, dengan prefix Wine di folder `prefix` di sebelahnya. Lokasi lain bisa dipilih di pengaturan skrip.
+3. Di Wayland, jalankan OBS dengan `QT_QPA_PLATFORM=xcb obs` supaya dock browser muncul.
+4. Tambahkan skrip dan dock seperti langkah 4 sampai 6 di Windows.
+
+## Setelan video yang disarankan
+
+- **Video**: 1080x1920 (vertikal), 30 atau 60 FPS
+- **Output**: encoder H.264 kartu grafis (NVENC, AMF, QSV atau VAAPI), CBR 6000 kbps, keyframe 2 detik
+- **Audio**: AAC 160 kbps, 48 kHz
+
+## Cara pakai
+
+1. Lihat nama akun di panel. Kalau belum login, klik **Login dengan QR** dan scan lewat aplikasi TikTok di HP. QR berganti sendiri kira-kira tiap menit.
+2. Isi judul, pilih game, centang 18+ bila perlu.
+3. Klik **Mulai LIVE** dua kali. Kotak merah **LIVE** beserta durasi berarti siaran berjalan.
+4. **Akhiri LIVE** juga diklik dua kali. Menutup OBS ikut mengakhiri LIVE.
+
+**Ganti akun** mengeluarkan akun lama, juga di TikTok Studio Rust.
+
+## Kalau ada masalah
+
+| Tulisan di panel | Artinya |
+| --- | --- |
+| Folder ... belum ketemu | Pilih folder aplikasi di Tools > Scripts, lalu klik **Cek** |
+| Engine TikTok tidak ada | Buka TikTok Studio Rust, unduh engine, tutup |
+| Tutup TikTok Studio dulu | Aplikasinya masih terbuka |
+| Panel kosong atau tidak muncul | Cek log: Help > Log Files. Pastikan Python 3.12 (Windows) |
+
+## Penting
+
+- Ini **tidak resmi**. TikTok bisa membatasi akun; risikonya ditanggung pemakai.
+- Jangan bagikan folder `.userdata` milik TikTok Studio Rust (berisi sesi login) atau URL dock.
+- Memperbarui TikTok Studio Rust bisa membuat skrip ini berhenti bekerja.
+- **Status uji**: Linux sudah dicoba dengan LIVE sungguhan. **Windows belum dicoba di komputer Windows sungguhan.**
